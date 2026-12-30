@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// The top pane: a three-column outline of the property list. Arbitrary depth
 /// is supported by flattening the currently visible rows and drawing disclosure
@@ -81,6 +82,8 @@ struct PlistOutlineView<ContextMenu: View>: View {
             }
         }
         .font(settings.outlineFont.swiftUIFont)
+        .onKeyPress(.rightArrow) { handleRightArrow() }
+        .onKeyPress(.leftArrow) { handleLeftArrow() }
         .environment(\.selectNextRow) { [visibleRows] currentID in
             MainActor.assumeIsolated {
                 guard let index = visibleRows.firstIndex(where: { $0.id == currentID }),
@@ -96,5 +99,38 @@ struct PlistOutlineView<ContextMenu: View>: View {
         } else {
             expanded.insert(node.id)
         }
+    }
+
+    private var isEditingInlineText: Bool {
+        NSApp.keyWindow?.firstResponder is NSTextView
+    }
+
+    private func handleRightArrow() -> KeyPress.Result {
+        guard !isEditingInlineText, selection.count == 1,
+              let id = selection.first,
+              let node = document.node(with: id),
+              node.isContainer else { return .ignored }
+        if !expanded.contains(node.id) {
+            expanded.insert(node.id)
+            return .handled
+        } else if let firstChild = visibleRows.first(where: { $0.parent === node }) {
+            selection = [firstChild.id]
+            return .handled
+        }
+        return .ignored
+    }
+
+    private func handleLeftArrow() -> KeyPress.Result {
+        guard !isEditingInlineText, selection.count == 1,
+              let id = selection.first,
+              let node = document.node(with: id) else { return .ignored }
+        if node.isContainer, expanded.contains(node.id) {
+            expanded.remove(node.id)
+            return .handled
+        } else if let parent = node.parent {
+            selection = [parent.id]
+            return .handled
+        }
+        return .ignored
     }
 }

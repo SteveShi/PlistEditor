@@ -13,11 +13,15 @@ struct EditorActions {
     let cut: () -> Void
     let paste: () -> Void
     let sortKeys: () -> Void
+    let toggleFind: () -> Void
+    let findNext: () -> Void
+    let findPrevious: () -> Void
     let canEditSelection: Bool
     let canAddChild: Bool
     let canDelete: Bool
     let canPaste: Bool
     let canSortKeys: Bool
+    let canNavigateMatches: Bool
 }
 
 extension FocusedValues {

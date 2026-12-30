@@ -27,6 +27,7 @@ enum SettingsKey {
     static let jsonSaveIndented = "display.json.saveIndented"
 
     static let browsingExtensions = "browsing.extensions"
+    static let browsingCustomFolders = "browsing.customFolders"
 }
 
 /// What the app does when activated with no open windows.
@@ -169,6 +170,11 @@ final class AppSettings: ObservableObject {
     var browsingExtensions: [String] {
         get { defaults.stringArray(forKey: SettingsKey.browsingExtensions) ?? ["plist", "json", "xml", "strings", "entitlements"] }
         set { set(newValue, SettingsKey.browsingExtensions) }
+    }
+
+    var browsingCustomFolders: [String] {
+        get { defaults.stringArray(forKey: SettingsKey.browsingCustomFolders) ?? [] }
+        set { set(newValue, SettingsKey.browsingCustomFolders) }
     }
 
     // MARK: Font helpers

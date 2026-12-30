@@ -23,9 +23,13 @@ struct SourceTextView: NSViewRepresentable {
         textView.isAutomaticDashSubstitutionEnabled = false
         textView.isAutomaticTextReplacementEnabled = false
         textView.allowsUndo = true
+        textView.drawsBackground = true
+        textView.backgroundColor = .textBackgroundColor
+        textView.insertionPointColor = .textColor
         textView.textContainerInset = NSSize(width: 6, height: 8)
         textView.string = text
         applyStyle(to: textView, context: context)
+        context.coordinator.observeAppearance(of: textView)
         return scrollView
     }
 
@@ -33,7 +37,7 @@ struct SourceTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? NSTextView else { return }
         context.coordinator.parent = self
 
-        let key = styleKey
+        let key = styleKey(for: context.environment.colorScheme)
         if textView.string != text {
             textView.string = text
             applyStyle(to: textView, context: context)
@@ -42,46 +46,62 @@ struct SourceTextView: NSViewRepresentable {
         }
     }
 
-    private var styleKey: String {
+    private func styleKey(for colorScheme: ColorScheme) -> String {
         let settings = AppSettings.shared
         let font = settings.textFont
-        return "\(format.rawValue)|\(font.name)|\(font.size)|\(settings.colorXMLTags)|\(settings.xmlTagColor.hexString)|\(settings.theme.rawValue)"
+        return "\(format.rawValue)|\(font.name)|\(font.size)|\(settings.colorXMLTags)|\(settings.xmlTagColor.hexString)|\(settings.theme.rawValue)|\(colorScheme)"
     }
 
     @MainActor
     private func applyStyle(to textView: NSTextView, context: Context) {
-        let settings = AppSettings.shared
-        let font = settings.textFont.nsFont
-        textView.font = font
-        SourceHighlighter.apply(
-            to: textView.textStorage,
-            format: format,
-            baseFont: font,
-            colorTags: settings.colorXMLTags,
-            tagColor: NSColor(settings.xmlTagColor)
-        )
-        context.coordinator.lastStyleKey = styleKey
+        context.coordinator.reapplyHighlight(to: textView)
+        context.coordinator.lastStyleKey = styleKey(for: context.environment.colorScheme)
     }
 
     @MainActor
     final class Coordinator: NSObject, NSTextViewDelegate {
         var parent: SourceTextView
         var lastStyleKey: String = ""
+        private var appearanceObservation: NSKeyValueObservation?
 
         init(_ parent: SourceTextView) { self.parent = parent }
+
+        func observeAppearance(of textView: NSTextView) {
+            appearanceObservation = textView.observe(\.effectiveAppearance, options: [.new]) { [weak self, weak textView] _, _ in
+                Task { @MainActor [weak self, weak textView] in
+                    guard let self, let textView else { return }
+                    self.reapplyHighlight(to: textView)
+                }
+            }
+        }
+
+        func reapplyHighlight(to textView: NSTextView) {
+            let settings = AppSettings.shared
+            let font = settings.textFont.nsFont
+            textView.font = font
+            textView.backgroundColor = .textBackgroundColor
+            textView.insertionPointColor = .textColor
+            textView.typingAttributes = [
+                .font: font,
+                .foregroundColor: NSColor.textColor
+            ]
+            textView.effectiveAppearance.performAsCurrentDrawingAppearance {
+                SourceHighlighter.apply(
+                    to: textView.textStorage,
+                    format: parent.format,
+                    baseFont: font,
+                    colorTags: settings.colorXMLTags,
+                    tagColor: NSColor(settings.xmlTagColor)
+                )
+            }
+            textView.needsDisplay = true
+        }
 
         func textDidChange(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
             parent.text = textView.string
             parent.onTextChange?()
-            let settings = AppSettings.shared
-            SourceHighlighter.apply(
-                to: textView.textStorage,
-                format: parent.format,
-                baseFont: settings.textFont.nsFont,
-                colorTags: settings.colorXMLTags,
-                tagColor: NSColor(settings.xmlTagColor)
-            )
+            reapplyHighlight(to: textView)
         }
     }
 }

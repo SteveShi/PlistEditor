@@ -24,7 +24,7 @@ struct SettingsView: View {
                 }
                 .tag(Tab.browsing)
         }
-        .frame(width: 560, height: 470)
+        .frame(width: 540)
     }
 }
 
@@ -76,6 +76,8 @@ private struct GeneralSettingsTab: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
         .alert("settings.restart.title", isPresented: $showRestart) {
             Button("settings.restart.now") { LanguageController.relaunch() }
             Button("settings.restart.later", role: .cancel) {}
@@ -113,10 +115,13 @@ private struct DisplaySettingsTab: View {
             }
 
             Section("settings.display.xmlDisplay") {
-                Toggle("settings.display.colorTags", isOn: $settings.colorXMLTags)
-                ColorPicker("settings.display.colorTags", selection: $settings.xmlTagColor, supportsOpacity: false)
-                    .labelsHidden()
-                    .disabled(!settings.colorXMLTags)
+                HStack {
+                    Toggle("settings.display.colorTags", isOn: $settings.colorXMLTags)
+                    Spacer()
+                    ColorPicker("settings.display.colorTags", selection: $settings.xmlTagColor, supportsOpacity: false)
+                        .labelsHidden()
+                        .disabled(!settings.colorXMLTags)
+                }
             }
 
             Section("settings.display.jsonFormatting") {
@@ -136,6 +141,8 @@ private struct DisplaySettingsTab: View {
             }
         }
         .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -150,33 +157,50 @@ private struct BrowsingSettingsTab: View {
     @ObservedObject private var settings = AppSettings.shared
     @State private var items: [ExtensionItem] = []
     @State private var selection: ExtensionItem.ID?
+    @FocusState private var focusedItemID: ExtensionItem.ID?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("settings.browsing.title").fontWeight(.medium)
+        Form {
+            Section {
                 List(selection: $selection) {
                     ForEach($items) { $item in
-                        TextField(text: $item.value) { EmptyView() }
+                        TextField("settings.browsing.placeholder", text: $item.value)
                             .textFieldStyle(.plain)
+                            .focused($focusedItemID, equals: item.id)
                     }
                 }
-                .border(.separator)
-                HStack(spacing: 0) {
-                    Button { addItem() } label: { Image(systemName: "plus").frame(width: 24) }
-                    Button { removeItem() } label: { Image(systemName: "minus").frame(width: 24) }
-                        .disabled(selection == nil)
+                .frame(height: 180)
+
+                HStack(spacing: 4) {
+                    Button(action: addItem) {
+                        Label("settings.browsing.add", systemImage: "plus")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 22, height: 18)
+                    }
+                    .help("settings.browsing.add")
+
+                    Button(action: removeItem) {
+                        Label("settings.browsing.remove", systemImage: "minus")
+                            .labelStyle(.iconOnly)
+                            .frame(width: 22, height: 18)
+                    }
+                    .help("settings.browsing.remove")
+                    .disabled(selection == nil)
+
+                    Spacer()
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.small)
+            } header: {
+                Text("settings.browsing.title")
+            } footer: {
+                Text("settings.browsing.description")
+                    .foregroundStyle(.secondary)
             }
-            .frame(width: 260)
-
-            Text("settings.browsing.description")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 28)
         }
-        .padding()
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .fixedSize(horizontal: false, vertical: true)
         .onAppear { items = settings.browsingExtensions.map { ExtensionItem(value: $0) } }
         .onChange(of: items) { persist() }
     }
@@ -185,6 +209,7 @@ private struct BrowsingSettingsTab: View {
         let item = ExtensionItem(value: "")
         items.append(item)
         selection = item.id
+        focusedItemID = item.id
     }
 
     private func removeItem() {

@@ -22,34 +22,68 @@ struct FindBar: View {
     @FocusState private var queryFocused: Bool
 
     var body: some View {
+        barContent
+            .controlSize(.small)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(.bar)
+            .onAppear { queryFocused = true }
+            .onExitCommand(perform: onClose)
+    }
+
+    @ViewBuilder
+    private var barContent: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 8) {
+                barControls
+            }
+        } else {
+            barControls
+        }
+    }
+
+    private var barControls: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 4) {
+            fieldContainer {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
                 TextField("find.placeholder", text: $query)
                     .textFieldStyle(.plain)
                     .focused($queryFocused)
                     .frame(minWidth: 120)
+                    .onSubmit { onNext() }
                 Text(verbatim: matchCount > 0 ? "\(currentIndex + 1)/\(matchCount)" : "0/0")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
-            .padding(4)
-            .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
 
-            Button(action: onPrevious) { Image(systemName: "chevron.up") }
+            HStack(spacing: 2) {
+                Button(action: onPrevious) {
+                    Label("find.previous", systemImage: "chevron.up")
+                        .labelStyle(.iconOnly)
+                }
                 .help("find.previous")
                 .disabled(matchCount == 0)
-            Button(action: onNext) { Image(systemName: "chevron.down") }
+
+                Button(action: onNext) {
+                    Label("find.next", systemImage: "chevron.down")
+                        .labelStyle(.iconOnly)
+                }
                 .help("find.next")
                 .disabled(matchCount == 0)
+            }
 
             Divider().frame(height: 16)
 
-            TextField("find.replacePlaceholder", text: $replacement)
-                .textFieldStyle(.roundedBorder)
-                .frame(minWidth: 120)
+            fieldContainer {
+                TextField("find.replacePlaceholder", text: $replacement)
+                    .textFieldStyle(.plain)
+                    .frame(minWidth: 120)
+                    .onSubmit { onReplace() }
+            }
+
             Button("find.replace", action: onReplace)
                 .disabled(matchCount == 0)
             Button("find.replaceAll", action: onReplaceAll)
@@ -57,13 +91,26 @@ struct FindBar: View {
 
             Spacer()
 
-            Button(action: onClose) { Image(systemName: "xmark") }
-                .help("find.close")
+            Button(action: onClose) {
+                Label("find.close", systemImage: "xmark.circle.fill")
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("find.close")
         }
-        .controlSize(.small)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .onAppear { queryFocused = true }
-        .onExitCommand(perform: onClose)
+    }
+
+    @ViewBuilder
+    private func fieldContainer<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        let field = HStack(spacing: 4, content: content)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+
+        if #available(macOS 26.0, *) {
+            field.glassEffect(.regular, in: .capsule)
+        } else {
+            field.background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+        }
     }
 }

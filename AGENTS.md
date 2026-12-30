@@ -51,7 +51,7 @@ xcodebuild -project PlistEditor.xcodeproj -scheme PlistEditor -configuration Deb
 
 ## 功能现状 / Feature status
 
-**已实现**：新建/打开/保存/自动保存/撤销；任意层级三列大纲；七种类型 + 原地改类型（尽力转换原值）；按类型适配的值编辑器；字典键内联编辑、数组 `Item N` 索引；新建同级/子级/复制/删除；XML/二进制/JSON 读写（可读 OpenStep）；源码面板语法高亮 + 双向同步；拖拽重排/重新归属；多选批量删/复制；查找替换（Cmd+F）；View As 格式化器（Number/Data/Data 字节序 LE/BE 变体）；结构定义键自动补全与描述（内置 Info.plist / Entitlements / LaunchServices / GlobalPreferences）；设置窗口（Cmd+,，General/Display/Browsing 三标签页）；界面语言切换（跟随系统/英文/简体中文，重启生效）；跨文档复制粘贴（支持保留字典键包装的剪贴板操作）；字典键快速排序（Sort Keys, Cmd+Shift+S）；按子键排序（View By Subkey）；偏好设置浏览器窗口（Preferences Browser, Cmd+Shift+B，支持多路径异步浅扫描与双击打开）；基础 AppleScript 读写支持（可获取与修改文档 format）。
+**已实现**：新建/打开/保存/自动保存/撤销；任意层级三列大纲；七种类型 + 原地改类型（尽力转换原值）；按类型适配的值编辑器；字典键内联编辑、数组 `Item N` 索引；新建同级/子级/复制/删除；XML/二进制/JSON 读写（可读 OpenStep）；源码面板语法高亮 + 双向同步；拖拽重排/重新归属；多选批量删/复制；查找替换（Cmd+F）；View As 格式化器（Number/Data/Data 字节序 LE/BE 变体）；结构定义键自动补全与描述（内置 Info.plist / Entitlements / LaunchServices / GlobalPreferences）；设置窗口（Cmd+,，General/Display/Browsing 三标签页）；界面语言切换（跟随系统/英文/简体中文，重启生效）；跨文档复制粘贴（支持保留字典键包装的剪贴板操作）；字典键快速排序（Sort Keys, Ctrl+Cmd+S）；按子键排序（View By Subkey）；偏好设置浏览器窗口（Preferences Browser, Cmd+Shift+B，支持多路径异步浅扫描、持久自定义目录与键盘/双击打开）；基础 AppleScript 读写支持（可获取与修改文档 format）。
 
 设置（`Sources/Settings/`）：`AppSettings` 以 **UserDefaults** 持久化（计算属性 + `objectWillChange`，无加载步骤）。视图用 `@MainActor` 单例 `AppSettings.shared`；**后台读取**（文件读写时的 JSON 缩进、默认格式、排序选项）走 `nonisolated static` 访问器直读 `UserDefaults`（线程安全）。已接线生效：默认格式、默认类型、展开方式、大纲/文本字体、XML 着色开关+颜色、JSON 显示/保存缩进、记忆格式化器、自动保存、文件变更提醒、激活时动作（`applicationShouldOpenUntitledFile`）、排序选项（大小写敏感/数字排序，影响字典键序）、回车编辑下一行、浏览器过滤扩展名（`browsingExtensions` 过滤偏好浏览器显示）。语言切换写 `AppleLanguages` + 提示重启（`LanguageController`）；新增语言只需在 `AppLanguage.all` 加一项 + 补 xcstrings/lproj。浏览扩展名暂仅持久化，待偏好浏览器功能落地。
 

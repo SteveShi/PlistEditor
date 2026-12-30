@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.2.0] - 2026-12-31
+
+<div lang="en">
+
+### Added
+- Added application theme support (System, Light, and Dark) in Settings → Display, with live appearance refresh across all windows and the source editor when macOS switches between Light and Dark Mode.
+- Adopted macOS 26 native Liquid Glass APIs progressively (`ToolbarSpacer(.fixed)` toolbar grouping, `GlassEffectContainer` + `.glassEffect` in the Find bar, and `.buttonStyle(.glass)` in the source sync bar) while maintaining macOS 14+ compatibility.
+- Added standard macOS outline keyboard navigation: press Right Arrow (`→`) to expand or enter containers, and Left Arrow (`←`) to collapse or jump to the parent node.
+- Enhanced Preferences Browser with full table row selection, arrow-key navigation, Return to open, full-row context menu (Open / Reveal in Finder), native double-click open, and persistent custom folders with right-click removal.
+
+### Improved
+- Aligned menu bar and shortcuts with Apple macOS HIG: moved Cut/Copy/Paste (`⌘X`/`⌘C`/`⌘V`) into the standard Edit menu with automatic responder forwarding during text editing, added Edit → Find (`⌘F` / `⌘G` / `⇧⌘G`), and reassigned Sort Keys to `⌃⌘S` to avoid conflicting with system Save As / Duplicate (`⇧⌘S`).
+- Refined editor toolbar grouping by moving document actions out of `.navigation` into `.primaryAction`, adding active state indicators for Find and View By Subkey, and adding `.destructive` / `.defaultAction` / `.cancelAction` roles to alerts and popovers.
+- Improved Settings window to size dynamically per tab, combined the XML tag coloring toggle and color picker onto one row, unified the Browsing tab with grouped form styling, and auto-focused newly added extension entries.
+- Added VoiceOver accessibility labels and expanded/collapsed state announcements for icon-only buttons and outline disclosure chevrons.
+
+### Fixed
+- Fixed an issue where switching macOS between Light and Dark Mode under System theme failed to refresh all windows and source syntax highlighting.
+- Fixed an issue where the selected sidebar item icon in Preferences Browser became invisible (accent color on accent highlight).
+- Fixed a duplicate "Preferences Browser" entry in the Window menu.
+- Fixed an issue where monospaced font styling was not applied to Date and Data cells in the outline view.
+
+</div>
+
+### Chinese
+
+---
+
+<div lang="zh">
+
+### 新增功能
+- 在「设置 → 显示」新增应用主题切换（跟随系统 / 浅色 / 深色），支持系统亮/暗模式切换时所有窗口与源码编辑器实时同步刷新。
+- 渐进适配 macOS 26 原生 Liquid Glass API（工具栏 `ToolbarSpacer(.fixed)` 胶囊分组、查找栏 `GlassEffectContainer` + `.glassEffect`、源码同步条 `.buttonStyle(.glass)`），同时保持 macOS 14+ 向下兼容。
+- 新增大纲树标准键盘导航：选中节点按右键（`→`）展开或进入首子节点，按左键（`←`）收起或返回父节点。
+- 升级偏好设置浏览器：支持表格行选区与方向键浏览、回车打开、整行右键菜单（打开 / 在访达中显示）、原生双击打开，以及自定义文件夹持久化与右键移除。
+
+### 优化与改进
+- 遵循 Apple macOS HIG 规范优化菜单与快捷键：将剪切/拷贝/粘贴（`⌘X`/`⌘C`/`⌘V`）归位至标准「编辑」菜单并在文本编辑态自动转发至系统焦点；补充「编辑 → 查找」（`⌘F` / `⌘G` / `⇧⌘G`）；将「排序键」快捷键调整为 `⌃⌘S`，释放系统保留的 `⇧⌘S`。
+- 优化工具栏分区与弹窗交互：编辑操作由 `.navigation` 归位至 `.primaryAction`；为查找和按子键排序补充激活态指示；重载提示标记破坏性按钮，编辑值与按子键排序弹窗支持草稿态与 `Esc` 取消。
+- 优化设置窗口为随标签页自适应高度，将「为 XML 标签着色」开关与取色器合并同行，统一「浏览」页为分组表单并在新增扩展名时自动聚焦。
+- 为纯图标按钮与大纲展开箭头补全 VoiceOver 无障碍语义及展开/收起状态播报。
+
+### 修复
+- 修复「跟随系统」主题下系统由亮色切至暗色（或反之）时，整体窗口及源码面板未能实时刷新颜色的问题。
+- 修复偏好设置浏览器侧边栏选中项图标蓝底同色隐形的问题。
+- 修复「窗口」菜单中重复出现两个「偏好设置浏览器」菜单项的问题。
+- 修复大纲视图中 Date 与 Data 列等宽字体未生效的问题。
+
+</div>
+
 ## [1.1.6] - 2026-10-12
 
 <div lang="en">

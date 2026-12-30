@@ -26,6 +26,7 @@ struct ContentView: View {
     @State private var showSubkeyPopover = false
     @State private var subkeyInput = ""
     @State private var editingNodeValue: PlistNode? = nil
+    @State private var editValueDraft = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,15 +64,27 @@ struct ContentView: View {
         .toolbar { toolbarContent }
         .focusedValue(\.editorActions, editorActions)
         .popover(item: $editingNodeValue) { node in
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 12) {
                 Text("menu.editValue").font(.headline)
-                TextField("", text: Binding(
-                    get: { PlistValueText.editingString(for: node) },
-                    set: { text in document.commitValueText(text, on: node, undoManager: undoManager) }
-                ))
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 260)
-                .onSubmit { editingNodeValue = nil }
+                TextField("editValue.placeholder", text: $editValueDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .frame(width: 280)
+                    .onSubmit {
+                        document.commitValueText(editValueDraft, on: node, undoManager: undoManager)
+                        editingNodeValue = nil
+                    }
+                HStack {
+                    Spacer()
+                    Button("action.cancel", role: .cancel) {
+                        editingNodeValue = nil
+                    }
+                    .keyboardShortcut(.cancelAction)
+                    Button("action.ok") {
+                        document.commitValueText(editValueDraft, on: node, undoManager: undoManager)
+                        editingNodeValue = nil
+                    }
+                    .keyboardShortcut(.defaultAction)
+                }
             }
             .padding()
         }
@@ -82,7 +95,7 @@ struct ContentView: View {
         .onDisappear { fileWatcher?.stop() }
         .onChange(of: findQuery) { recomputeMatches() }
         .alert("revert.alert.title", isPresented: $showRevertAlert) {
-            Button("revert.alert.reload") { revertDocument() }
+            Button("revert.alert.reload", role: .destructive) { revertDocument() }
             Button("revert.alert.keep", role: .cancel) {
                 // Update snapshot so we don't keep alerting for the same change.
                 if let fileURL { lastKnownData = try? Data(contentsOf: fileURL) }
@@ -110,7 +123,7 @@ struct ContentView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
+        ToolbarItemGroup(placement: .primaryAction) {
             Button(action: addSibling) {
                 Label("toolbar.addSibling", systemImage: "plus.square.on.square")
             }
@@ -133,15 +146,25 @@ struct ContentView: View {
             }
             .help("toolbar.delete")
             .disabled(!canDeleteSelection)
+        }
 
-            Button(action: toggleFind) {
-                Label("toolbar.find", systemImage: "magnifyingglass")
-            }
-            .help("toolbar.find")
-            .keyboardShortcut("f", modifiers: .command)
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
 
         ToolbarItem(placement: .primaryAction) {
+            Button(action: toggleFind) {
+                Label("toolbar.find", systemImage: "magnifyingglass")
+                    .foregroundStyle(findVisible ? Color.accentColor : .primary)
+            }
+            .help("toolbar.find")
+        }
+
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+        }
+
+        ToolbarItemGroup(placement: .primaryAction) {
             Menu {
                 if let node = viewAsNode {
                     let current = document.viewAs[node.id] ?? ValueFormatter.defaultFormatter(for: node.plistType)
@@ -162,26 +185,26 @@ struct ContentView: View {
             }
             .help("toolbar.viewAs")
             .disabled(viewAsNode == nil)
-        }
 
-        ToolbarItem(placement: .primaryAction) {
             Button {
                 subkeyInput = viewBySubkey ?? ""
                 showSubkeyPopover = true
             } label: {
                 Label("toolbar.viewBySubkey", systemImage: "arrow.up.and.down.text.horizontal")
+                    .foregroundStyle(viewBySubkey != nil ? Color.accentColor : .primary)
             }
             .help("toolbar.viewBySubkey")
             .popover(isPresented: $showSubkeyPopover, arrowEdge: .bottom) {
-                VStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("toolbar.viewBySubkey").font(.headline)
                     TextField("viewBySubkey.placeholder", text: $subkeyInput)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 180)
+                        .frame(width: 220)
                         .onSubmit {
                             viewBySubkey = subkeyInput.isEmpty ? nil : subkeyInput
                             showSubkeyPopover = false
                         }
-                    
+
                     HStack {
                         Button("viewBySubkey.clear") {
                             viewBySubkey = nil
@@ -189,17 +212,27 @@ struct ContentView: View {
                             showSubkeyPopover = false
                         }
                         .disabled(viewBySubkey == nil)
-                        
+
                         Spacer()
-                        
+
+                        Button("action.cancel", role: .cancel) {
+                            showSubkeyPopover = false
+                        }
+                        .keyboardShortcut(.cancelAction)
+
                         Button("action.ok") {
                             viewBySubkey = subkeyInput.isEmpty ? nil : subkeyInput
                             showSubkeyPopover = false
                         }
+                        .keyboardShortcut(.defaultAction)
                     }
                 }
                 .padding()
             }
+        }
+
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
         }
 
         ToolbarItem(placement: .primaryAction) {
@@ -218,6 +251,7 @@ struct ContentView: View {
             } label: {
                 Text(verbatim: document.format.displayName)
             }
+            .accessibilityLabel("toolbar.format")
             .help("toolbar.format")
         }
     }
@@ -311,11 +345,15 @@ struct ContentView: View {
             cut: cutSelection,
             paste: pasteNodes,
             sortKeys: sortKeys,
+            toggleFind: toggleFind,
+            findNext: nextMatch,
+            findPrevious: previousMatch,
             canEditSelection: canEditSelection,
             canAddChild: targetCanHaveChild,
             canDelete: canDeleteSelection,
             canPaste: canPaste,
-            canSortKeys: canSortKeys
+            canSortKeys: canSortKeys,
+            canNavigateMatches: findVisible && !findMatches.isEmpty
         )
     }
 
@@ -676,6 +714,7 @@ struct ContentView: View {
             .disabled(isRoot)
 
         Button("menu.editValue") {
+            editValueDraft = PlistValueText.editingString(for: node)
             editingNodeValue = node
         }
         .disabled(isContainer || isRoot)

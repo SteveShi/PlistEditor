@@ -40,10 +40,8 @@ struct SourcePane: View {
 
     private var syncBar: some View {
         HStack(spacing: 12) {
-            Button {
+            syncButton(titleKey: "sync.outline", systemImage: "arrow.up", helpKey: "sync.outline.help") {
                 document.syncOutlineFromText(undoManager: undoManager)
-            } label: {
-                Label("sync.outline", systemImage: "arrow.up")
             }
 
             Spacer()
@@ -51,10 +49,8 @@ struct SourcePane: View {
             Toggle("sync.auto", isOn: autoSync)
                 .toggleStyle(.checkbox)
 
-            Button {
+            syncButton(titleKey: "sync.text", systemImage: "arrow.down", helpKey: "sync.text.help") {
                 document.regenerateSourceText()
-            } label: {
-                Label("sync.text", systemImage: "arrow.down")
             }
             .disabled(document.autoSyncText)
         }
@@ -62,5 +58,25 @@ struct SourcePane: View {
         .controlSize(.small)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        .background(.bar)
+    }
+
+    @ViewBuilder
+    private func syncButton(
+        titleKey: LocalizedStringKey,
+        systemImage: String,
+        helpKey: LocalizedStringKey,
+        action: @escaping () -> Void
+    ) -> some View {
+        let button = Button(action: action) {
+            Label(titleKey, systemImage: systemImage)
+        }
+        .help(helpKey)
+
+        if #available(macOS 26.0, *) {
+            button.buttonStyle(.glass)
+        } else {
+            button
+        }
     }
 }

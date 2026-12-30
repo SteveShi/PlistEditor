@@ -29,6 +29,7 @@ struct EditableTextField: View {
     var body: some View {
         TextField(text: $draft, label: { EmptyView() })
             .textFieldStyle(.plain)
+            .monospaced(isMonospaced)
             .disabled(!isEditable)
             .focused($focused)
             .onSubmit {
@@ -106,6 +107,8 @@ struct KeyCell: View {
                             .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(isExpanded ? Text("a11y.collapse") : Text("a11y.expand"))
+                    .accessibilityValue(isExpanded ? Text("a11y.expanded") : Text("a11y.collapsed"))
                 } else {
                     Color.clear
                 }

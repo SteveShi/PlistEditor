@@ -1,11 +1,57 @@
 import SwiftUI
+import AppKit
 
-/// The Operations menu, mirroring the toolbar's structural-edit actions and
-/// adding keyboard shortcuts. Driven by the frontmost window's `EditorActions`.
+/// Standard Edit menu integrations (pasteboard + find) and the Operations menu
+/// for structural plist editing. Driven by the frontmost window's `EditorActions`.
 struct OperationsCommands: Commands {
     @FocusedValue(\.editorActions) private var actions
 
     var body: some Commands {
+        CommandGroup(replacing: .pasteboard) {
+            Button("menu.cut") {
+                if shouldForwardToTextResponder {
+                    NSApp.sendAction(#selector(NSText.cut(_:)), to: nil, from: nil)
+                } else {
+                    actions?.cut()
+                }
+            }
+            .keyboardShortcut("x", modifiers: .command)
+
+            Button("menu.copy") {
+                if shouldForwardToTextResponder {
+                    NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+                } else {
+                    actions?.copy()
+                }
+            }
+            .keyboardShortcut("c", modifiers: .command)
+
+            Button("menu.paste") {
+                if shouldForwardToTextResponder {
+                    NSApp.sendAction(#selector(NSText.paste(_:)), to: nil, from: nil)
+                } else {
+                    actions?.paste()
+                }
+            }
+            .keyboardShortcut("v", modifiers: .command)
+        }
+
+        CommandGroup(after: .textEditing) {
+            Divider()
+
+            Button("menu.find") { actions?.toggleFind() }
+                .keyboardShortcut("f", modifiers: .command)
+                .disabled(actions == nil)
+
+            Button("menu.findNext") { actions?.findNext() }
+                .keyboardShortcut("g", modifiers: .command)
+                .disabled(!(actions?.canNavigateMatches ?? false))
+
+            Button("menu.findPrevious") { actions?.findPrevious() }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .disabled(!(actions?.canNavigateMatches ?? false))
+        }
+
         CommandMenu("menu.operations") {
             Button("menu.newSibling") { actions?.addSibling() }
                 .keyboardShortcut(.return, modifiers: .command)
@@ -21,22 +67,8 @@ struct OperationsCommands: Commands {
 
             Divider()
 
-            Button("menu.copy") { actions?.copy() }
-                .keyboardShortcut("c", modifiers: .command)
-                .disabled(actions == nil)
-
-            Button("menu.cut") { actions?.cut() }
-                .keyboardShortcut("x", modifiers: .command)
-                .disabled(!(actions?.canEditSelection ?? false))
-
-            Button("menu.paste") { actions?.paste() }
-                .keyboardShortcut("v", modifiers: .command)
-                .disabled(!(actions?.canPaste ?? false))
-
-            Divider()
-
             Button("menu.sortKeys") { actions?.sortKeys() }
-                .keyboardShortcut("s", modifiers: [.command, .shift])
+                .keyboardShortcut("s", modifiers: [.command, .control])
                 .disabled(!(actions?.canSortKeys ?? false))
 
             Divider()
@@ -45,5 +77,10 @@ struct OperationsCommands: Commands {
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(!(actions?.canDelete ?? false))
         }
+    }
+
+    @MainActor
+    private var shouldForwardToTextResponder: Bool {
+        actions == nil || NSApp.keyWindow?.firstResponder is NSTextView
     }
 }
